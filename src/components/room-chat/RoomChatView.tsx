@@ -121,6 +121,7 @@ export function RoomChatView({ roomId }: { roomId: string }) {
 
   function handleLeaveRoom() {
     if (!room) return;
+    if (!window.confirm("이 방을 나가면 대화 내용이 삭제돼요. 나가시겠어요?")) return;
     deleteRoom(room.id);
     router.push("/");
   }
