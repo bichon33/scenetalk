@@ -31,7 +31,7 @@ export async function generate(params: LlmGenerateParams, model: string): Promis
   });
 
   if (res.status === 429) {
-    throw new LlmRateLimitError("Anthropic API rate limit");
+    throw new LlmRateLimitError("요청이 많아 잠시 쉬어야 해요");
   }
   if (!res.ok) {
     // Never log response bodies here — they can echo back conversation content.

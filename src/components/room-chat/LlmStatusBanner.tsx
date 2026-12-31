@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 type LlmStatus =
   | { mode: "mock" }
-  | { mode: "real"; provider: string; model: string }
+  | { mode: "real"; provider: string; chatModel: string; analyzeModel: string }
   | { mode: "config_error"; message: string };
 
 /**

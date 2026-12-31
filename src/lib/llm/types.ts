@@ -1,8 +1,10 @@
 export type LlmChatMessage = { role: "user" | "assistant"; content: string };
 
+export type LlmPurpose = "chat" | "analyze";
+
 export type LlmGenerateParams = {
-  /** Lets the mock adapter tell a chat turn from an analyze call; real adapters ignore it. */
-  kind: "chat" | "analyze";
+  /** Which model (LLM_CHAT_MODEL vs LLM_ANALYZE_MODEL) and, for mock, which canned response to use. */
+  purpose: LlmPurpose;
   system: string;
   messages: LlmChatMessage[];
   maxTokens: number;
@@ -16,3 +18,5 @@ export type LlmGenerateResult = {
 
 export class LlmConfigError extends Error {}
 export class LlmRateLimitError extends Error {}
+/** The provider blocked the prompt or response (safety filters), or returned no content for a reason other than empty output. */
+export class LlmSafetyBlockError extends Error {}

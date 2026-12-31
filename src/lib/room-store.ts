@@ -171,3 +171,8 @@ export function updateWatchStatus(id: string, watchStatus: WatchStatus): Room | 
   saveRoom(updated);
   return updated;
 }
+
+/** Wipes every room (used by the settings page's "모든 데이터 삭제"). */
+export function deleteAllRooms(): void {
+  writeRooms([]);
+}

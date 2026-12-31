@@ -10,6 +10,8 @@ function clearAllLlmEnv() {
     "MOCK_AI",
     "LLM_PROVIDER",
     "LLM_MODEL",
+    "LLM_CHAT_MODEL",
+    "LLM_ANALYZE_MODEL",
     "ANTHROPIC_API_KEY",
     "GEMINI_API_KEY",
     "LLM_API_KEY",
@@ -43,10 +45,17 @@ describe("getLlmStatus", () => {
     expect(getLlmStatus().mode).toBe("config_error");
   });
 
-  it("is a config error when LLM_MODEL is empty for a real provider", () => {
+  it("is a config error when no model env var is set for a real provider", () => {
     clearAllLlmEnv();
     vi.stubEnv("LLM_PROVIDER", "anthropic");
     vi.stubEnv("ANTHROPIC_API_KEY", "key");
+    expect(getLlmStatus().mode).toBe("config_error");
+  });
+
+  it("is a config error for gemini too when no model env var is set (no hardcoded default)", () => {
+    clearAllLlmEnv();
+    vi.stubEnv("LLM_PROVIDER", "gemini");
+    vi.stubEnv("GEMINI_API_KEY", "key");
     expect(getLlmStatus().mode).toBe("config_error");
   });
 
@@ -57,20 +66,31 @@ describe("getLlmStatus", () => {
     expect(getLlmStatus().mode).toBe("config_error");
   });
 
-  it("is real once provider, model, and key are all set (anthropic)", () => {
+  it("is real once provider, model, and key are all set (anthropic) — same model for chat and analyze", () => {
     clearAllLlmEnv();
     vi.stubEnv("LLM_PROVIDER", "anthropic");
     vi.stubEnv("LLM_MODEL", "claude-sonnet-5-6");
     vi.stubEnv("ANTHROPIC_API_KEY", "key");
-    expect(getLlmStatus()).toEqual({ mode: "real", provider: "anthropic", model: "claude-sonnet-5-6" });
+    expect(getLlmStatus()).toEqual({
+      mode: "real",
+      provider: "anthropic",
+      chatModel: "claude-sonnet-5-6",
+      analyzeModel: "claude-sonnet-5-6",
+    });
   });
 
-  it("is real once provider, model, and key are all set (gemini)", () => {
+  it("LLM_CHAT_MODEL / LLM_ANALYZE_MODEL override LLM_MODEL per-purpose", () => {
     clearAllLlmEnv();
-    vi.stubEnv("LLM_PROVIDER", "gemini");
-    vi.stubEnv("LLM_MODEL", "gemini-4-hydrogen");
-    vi.stubEnv("GEMINI_API_KEY", "key");
-    expect(getLlmStatus()).toEqual({ mode: "real", provider: "gemini", model: "gemini-4-hydrogen" });
+    vi.stubEnv("LLM_PROVIDER", "anthropic");
+    vi.stubEnv("LLM_MODEL", "fallback-model");
+    vi.stubEnv("LLM_CHAT_MODEL", "chat-only-model");
+    vi.stubEnv("ANTHROPIC_API_KEY", "key");
+    expect(getLlmStatus()).toEqual({
+      mode: "real",
+      provider: "anthropic",
+      chatModel: "chat-only-model",
+      analyzeModel: "fallback-model",
+    });
   });
 
   it("is a config error for openai_compatible when LLM_BASE_URL is missing even if LLM_API_KEY is set", () => {
@@ -90,7 +110,8 @@ describe("getLlmStatus", () => {
     expect(getLlmStatus()).toEqual({
       mode: "real",
       provider: "openai_compatible",
-      model: "some-model",
+      chatModel: "some-model",
+      analyzeModel: "some-model",
     });
   });
 });

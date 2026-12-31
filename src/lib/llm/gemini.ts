@@ -1,4 +1,10 @@
-import { LlmConfigError, LlmRateLimitError, type LlmGenerateParams, type LlmGenerateResult } from "./types";
+import {
+  LlmConfigError,
+  LlmRateLimitError,
+  LlmSafetyBlockError,
+  type LlmGenerateParams,
+  type LlmGenerateResult,
+} from "./types";
 
 /**
  * Endpoint, auth header, and request/response field names confirmed directly
@@ -36,19 +42,32 @@ export async function generate(params: LlmGenerateParams, model: string): Promis
   });
 
   if (res.status === 429) {
-    throw new LlmRateLimitError("Gemini API rate limit");
+    throw new LlmRateLimitError("요청이 많아 잠시 쉬어야 해요");
   }
   if (!res.ok) {
     throw new Error(`Gemini API error: ${res.status}`);
   }
 
   const data = await res.json();
-  const parts = data?.candidates?.[0]?.content?.parts;
+
+  // The prompt itself can be blocked before any candidate is produced.
+  const promptBlockReason = data?.promptFeedback?.blockReason;
+  if (promptBlockReason) {
+    throw new LlmSafetyBlockError(`Gemini blocked the prompt (${promptBlockReason})`);
+  }
+
+  const candidate = data?.candidates?.[0];
+  const finishReason = candidate?.finishReason;
+  if (finishReason && finishReason !== "STOP" && finishReason !== "MAX_TOKENS") {
+    throw new LlmSafetyBlockError(`Gemini blocked the response (${finishReason})`);
+  }
+
+  const parts = candidate?.content?.parts;
   const text = Array.isArray(parts)
     ? parts.map((p: { text?: string }) => p.text ?? "").join("")
     : "";
   if (!text) {
-    throw new Error("Gemini API returned no text content");
+    throw new LlmSafetyBlockError("Gemini returned an empty response");
   }
   return { text };
 }

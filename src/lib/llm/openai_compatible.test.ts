@@ -12,7 +12,7 @@ describe("openai_compatible adapter", () => {
     vi.stubEnv("LLM_API_KEY", "");
     vi.stubEnv("LLM_BASE_URL", "https://openrouter.ai/api/v1");
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
     ).rejects.toBeInstanceOf(LlmConfigError);
   });
 
@@ -20,7 +20,7 @@ describe("openai_compatible adapter", () => {
     vi.stubEnv("LLM_API_KEY", "test-key");
     vi.stubEnv("LLM_BASE_URL", "");
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
     ).rejects.toBeInstanceOf(LlmConfigError);
   });
 
@@ -35,7 +35,7 @@ describe("openai_compatible adapter", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await generate(
-      { kind: "chat", system: "be nice", messages: [{ role: "user", content: "hi" }], maxTokens: 123 },
+      { purpose: "chat", system: "be nice", messages: [{ role: "user", content: "hi" }], maxTokens: 123 },
       "some-model",
     );
 
@@ -60,7 +60,7 @@ describe("openai_compatible adapter", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({}) }));
 
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "some-model"),
     ).rejects.toBeInstanceOf(LlmRateLimitError);
   });
 });

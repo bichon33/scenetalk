@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generate } from "./gemini";
-import { LlmConfigError, LlmRateLimitError } from "./types";
+import { LlmConfigError, LlmRateLimitError, LlmSafetyBlockError } from "./types";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -11,7 +11,7 @@ describe("gemini adapter", () => {
   it("throws LlmConfigError when GEMINI_API_KEY is missing", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-4-hydrogen"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-test-model"),
     ).rejects.toBeInstanceOf(LlmConfigError);
   });
 
@@ -28,7 +28,7 @@ describe("gemini adapter", () => {
 
     const result = await generate(
       {
-        kind: "chat",
+        purpose: "chat",
         system: "be nice",
         messages: [
           { role: "user", content: "hi" },
@@ -36,14 +36,14 @@ describe("gemini adapter", () => {
         ],
         maxTokens: 123,
       },
-      "gemini-4-hydrogen",
+      "gemini-test-model",
     );
 
     expect(result.text).toBe("hello from gemini");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent",
     );
     expect(init.headers["x-goog-api-key"]).toBe("test-key");
     const body = JSON.parse(init.body);
@@ -60,7 +60,55 @@ describe("gemini adapter", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({}) }));
 
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-4-hydrogen"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-test-model"),
     ).rejects.toBeInstanceOf(LlmRateLimitError);
+  });
+
+  it("throws LlmSafetyBlockError when the prompt itself was blocked", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ promptFeedback: { blockReason: "SAFETY" } }),
+      }),
+    );
+
+    await expect(
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-test-model"),
+    ).rejects.toBeInstanceOf(LlmSafetyBlockError);
+  });
+
+  it("throws LlmSafetyBlockError when the response's finishReason isn't STOP/MAX_TOKENS", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ finishReason: "SAFETY", content: { parts: [] } }] }),
+      }),
+    );
+
+    await expect(
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-test-model"),
+    ).rejects.toBeInstanceOf(LlmSafetyBlockError);
+  });
+
+  it("throws LlmSafetyBlockError when the response has no text content", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ finishReason: "STOP", content: { parts: [] } }] }),
+      }),
+    );
+
+    await expect(
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "gemini-test-model"),
+    ).rejects.toBeInstanceOf(LlmSafetyBlockError);
   });
 });

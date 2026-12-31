@@ -43,7 +43,7 @@ function mockAnalysis(movieTitle: string | undefined): LlmGenerateResult {
 }
 
 export async function generate(params: LlmGenerateParams): Promise<LlmGenerateResult> {
-  if (params.kind === "analyze") {
+  if (params.purpose === "analyze") {
     return mockAnalysis(params.movieTitle);
   }
   return mockChat(params);

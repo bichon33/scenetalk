@@ -8,6 +8,7 @@ import { ChatComposer } from "@/components/room-chat/ChatComposer";
 import { ChatHeader } from "@/components/room-chat/ChatHeader";
 import { ChatMessageBubble, ChatTypingBubble } from "@/components/room-chat/ChatMessageBubble";
 import { LlmStatusBanner } from "@/components/room-chat/LlmStatusBanner";
+import { getPromptOverrides } from "@/lib/prompt-override-store";
 import {
   deleteRoom,
   getRoom,
@@ -73,6 +74,7 @@ export function RoomChatView({ roomId }: { roomId: string }) {
           watchStatus: currentRoom.watchStatus,
           previousAnalysis: currentRoom.analysis,
           messages: currentRoom.messages.map((m) => ({ role: m.role, content: m.content })),
+          systemOverride: getPromptOverrides().chat,
         }),
       });
       const data = await res.json();
@@ -143,6 +145,7 @@ export function RoomChatView({ roomId }: { roomId: string }) {
           watchStatus: room.watchStatus,
           previousAnalysis: room.analysis,
           messages: room.messages.map((m) => ({ role: m.role, content: m.content })),
+          systemOverride: getPromptOverrides().analyze,
         }),
       });
       const analysis = await res.json();

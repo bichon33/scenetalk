@@ -53,11 +53,14 @@ export function MenuDropdown() {
 
           <div className="my-1.5 mx-1 h-px bg-[var(--border-soft)]" />
 
-          <div className="flex cursor-not-allowed items-center gap-3 rounded-[10px] px-3.5 py-3 text-[0.9rem] text-[var(--muted)]">
-            <SettingsIcon className="shrink-0 text-[var(--muted)]" />
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 rounded-[10px] px-3.5 py-3 text-[0.9rem] text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]"
+          >
+            <SettingsIcon className="shrink-0 text-[var(--accent-line)]" />
             설정
-            <span className="ml-auto text-[0.68rem] text-[var(--muted)]">준비 중</span>
-          </div>
+          </Link>
         </div>
       )}
     </div>

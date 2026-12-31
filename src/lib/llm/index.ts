@@ -1,8 +1,9 @@
 import * as anthropicAdapter from "./anthropic";
+import { GEMINI_DEFAULT_MODEL } from "./defaults";
 import * as geminiAdapter from "./gemini";
 import * as mockAdapter from "./mock";
 import * as openaiCompatibleAdapter from "./openai_compatible";
-import { LlmConfigError, type LlmGenerateParams } from "./types";
+import { LlmConfigError, type LlmGenerateParams, type LlmPurpose } from "./types";
 
 export * from "./types";
 
@@ -10,7 +11,7 @@ export type LlmProvider = "anthropic" | "gemini" | "openai_compatible";
 
 export type LlmStatus =
   | { mode: "mock" }
-  | { mode: "real"; provider: LlmProvider; model: string }
+  | { mode: "real"; provider: LlmProvider; chatModel: string; analyzeModel: string }
   | { mode: "config_error"; message: string };
 
 const REAL_ADAPTERS: Record<LlmProvider, typeof anthropicAdapter> = {
@@ -21,6 +22,20 @@ const REAL_ADAPTERS: Record<LlmProvider, typeof anthropicAdapter> = {
 
 function isRealProvider(value: string): value is LlmProvider {
   return value === "anthropic" || value === "gemini" || value === "openai_compatible";
+}
+
+/** LLM_CHAT_MODEL / LLM_ANALYZE_MODEL, falling back to LLM_MODEL, then (gemini only) a hardcoded default. */
+function resolveModel(provider: LlmProvider, purpose: LlmPurpose): string | null {
+  const purposeKey = purpose === "chat" ? "LLM_CHAT_MODEL" : "LLM_ANALYZE_MODEL";
+  const purposeModel = process.env[purposeKey]?.trim();
+  if (purposeModel) return purposeModel;
+
+  const commonModel = process.env.LLM_MODEL?.trim();
+  if (commonModel) return commonModel;
+
+  if (provider === "gemini" && GEMINI_DEFAULT_MODEL) return GEMINI_DEFAULT_MODEL;
+
+  return null;
 }
 
 /**
@@ -44,9 +59,13 @@ export function getLlmStatus(): LlmStatus {
     return { mode: "config_error", message: `LLM_PROVIDER 값을 알 수 없어요: "${rawProvider}"` };
   }
 
-  const model = process.env.LLM_MODEL?.trim();
-  if (!model) {
-    return { mode: "config_error", message: "LLM_MODEL이 설정되지 않았어요." };
+  const chatModel = resolveModel(rawProvider, "chat");
+  const analyzeModel = resolveModel(rawProvider, "analyze");
+  if (!chatModel || !analyzeModel) {
+    return {
+      mode: "config_error",
+      message: "LLM_MODEL (또는 LLM_CHAT_MODEL / LLM_ANALYZE_MODEL)이 설정되지 않았어요.",
+    };
   }
 
   if (rawProvider === "anthropic" && !process.env.ANTHROPIC_API_KEY) {
@@ -59,7 +78,7 @@ export function getLlmStatus(): LlmStatus {
     return { mode: "config_error", message: "LLM_API_KEY / LLM_BASE_URL이 설정되지 않았어요." };
   }
 
-  return { mode: "real", provider: rawProvider, model };
+  return { mode: "real", provider: rawProvider, chatModel, analyzeModel };
 }
 
 export async function generate(
@@ -75,7 +94,8 @@ export async function generate(
     return { ...result, provider: "mock", model: "mock" };
   }
 
+  const model = params.purpose === "chat" ? status.chatModel : status.analyzeModel;
   const adapter = REAL_ADAPTERS[status.provider];
-  const result = await adapter.generate(params, status.model);
-  return { ...result, provider: status.provider, model: status.model };
+  const result = await adapter.generate(params, model);
+  return { ...result, provider: status.provider, model };
 }

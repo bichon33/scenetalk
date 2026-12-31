@@ -11,7 +11,7 @@ describe("anthropic adapter", () => {
   it("throws LlmConfigError when ANTHROPIC_API_KEY is missing", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
     ).rejects.toBeInstanceOf(LlmConfigError);
   });
 
@@ -25,7 +25,7 @@ describe("anthropic adapter", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await generate(
-      { kind: "chat", system: "be nice", messages: [{ role: "user", content: "hi" }], maxTokens: 123 },
+      { purpose: "chat", system: "be nice", messages: [{ role: "user", content: "hi" }], maxTokens: 123 },
       "claude-sonnet-5-6",
     );
 
@@ -49,7 +49,7 @@ describe("anthropic adapter", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, json: async () => ({}) }));
 
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
     ).rejects.toBeInstanceOf(LlmRateLimitError);
   });
 
@@ -58,7 +58,7 @@ describe("anthropic adapter", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({}) }));
 
     await expect(
-      generate({ kind: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
+      generate({ purpose: "chat", system: "sys", messages: [], maxTokens: 100 }, "claude-sonnet-5-6"),
     ).rejects.toThrow("Anthropic API error: 500");
   });
 });
