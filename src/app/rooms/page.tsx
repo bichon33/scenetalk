@@ -1,15 +1,19 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import { AppFrame } from "@/components/layout/AppFrame";
 import { ScreenHeader } from "@/components/layout/ScreenHeader";
-import { RoomListClient } from "@/components/rooms/RoomListClient";
-import { getRooms } from "@/lib/data/rooms";
 
-export default async function RoomsPage() {
-  const rooms = await getRooms();
+const RoomListInner = dynamic(
+  () => import("@/components/rooms/RoomListInner").then((m) => m.RoomListInner),
+  { ssr: false },
+);
 
+export default function RoomsPage() {
   return (
     <AppFrame>
-      <ScreenHeader title="방 목록" backHref="/" />
-      <RoomListClient rooms={rooms} />
+      <ScreenHeader title="내 방 목록" backHref="/" />
+      <RoomListInner />
     </AppFrame>
   );
 }

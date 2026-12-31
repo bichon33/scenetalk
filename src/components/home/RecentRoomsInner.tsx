@@ -4,21 +4,26 @@ import Link from "next/link";
 import { useState } from "react";
 import { getAllRooms, type Room } from "@/lib/room-store";
 
+const MAX_RECENT = 3;
+
+function formatRelative(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
+}
+
 /**
- * Temporary stand-in for a real room-list page (out of scope for this
- * prototype) — just enough to get back into a room you already started,
- * for testing. Only ever mounted client-side (see MyRoomsList.tsx), so a
- * plain lazy state initializer is fine — there's no server-rendered
- * version of this to mismatch against.
+ * Real rooms only — no mock/pinned data. Only ever mounted client-side
+ * (see RecentRooms.tsx), so a plain lazy state initializer is fine.
  */
-export function MyRoomsListInner() {
-  const [rooms] = useState<Room[]>(() => getAllRooms());
+export function RecentRoomsInner() {
+  const [rooms] = useState<Room[]>(() => getAllRooms().slice(0, MAX_RECENT));
 
   if (rooms.length === 0) return null;
 
   return (
-    <div className="animate-rise-in w-full max-w-[620px]" style={{ animationDelay: "0.45s" }}>
-      <p className="mb-3 text-center text-[0.74rem] text-[var(--ink-dim)]">내 방</p>
+    <div className="animate-rise-in w-full max-w-[620px]" style={{ animationDelay: "0.3s" }}>
+      <p className="mb-3 text-center text-[0.74rem] text-[var(--ink-dim)]">최근 대화</p>
       <div className="flex flex-col gap-2">
         {rooms.map((room) => (
           <Link
@@ -28,7 +33,7 @@ export function MyRoomsListInner() {
           >
             <span className="truncate">{room.movie.title}</span>
             <span className="shrink-0 pl-2 text-[0.72rem] text-[var(--muted)]">
-              {new Date(room.updatedAt).toLocaleDateString("ko-KR")}
+              {room.messages.length > 0 ? formatRelative(room.updatedAt) : "새 방"}
             </span>
           </Link>
         ))}

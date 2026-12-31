@@ -1,16 +1,18 @@
 import { NextResponse } from "next/server";
-import { runChatTurn, type AnthropicMessage } from "@/lib/anthropic";
+import { generate, LlmConfigError, LlmRateLimitError, type LlmChatMessage } from "@/lib/llm";
+import { defaultMeta, parseReplyAndMeta } from "@/lib/llm/parsing";
 import { renderChatSystemPrompt } from "@/lib/prompts";
 
 const MAX_USER_MESSAGES = 60;
 const MAX_MESSAGE_LENGTH = 1000;
 const KICKOFF_MESSAGE = "(대화 시작)";
+const MAX_TOKENS = 600;
 
 type ChatRequestBody = {
   movie?: { title?: string; director?: string; genre?: string; overviewCast?: string };
   watchStatus?: string;
   previousAnalysis?: unknown;
-  messages?: AnthropicMessage[];
+  messages?: LlmChatMessage[];
 };
 
 export async function POST(request: Request) {
@@ -40,13 +42,28 @@ export async function POST(request: Request) {
     previous_analysis: body.previousAnalysis ? JSON.stringify(body.previousAnalysis) : undefined,
   });
 
-  const callMessages: AnthropicMessage[] =
+  const callMessages: LlmChatMessage[] =
     messages.length > 0 ? messages : [{ role: "user", content: KICKOFF_MESSAGE }];
 
   try {
-    const { reply, meta } = await runChatTurn({ system, messages: callMessages });
-    return NextResponse.json({ reply, meta });
-  } catch {
+    const { text, provider, model } = await generate({
+      kind: "chat",
+      system,
+      messages: callMessages,
+      maxTokens: MAX_TOKENS,
+    });
+    const { reply, meta } = text ? parseReplyAndMeta(text) : { reply: "", meta: defaultMeta() };
+    return NextResponse.json({ reply, meta, provider, model });
+  } catch (err) {
+    if (err instanceof LlmConfigError) {
+      return NextResponse.json({ error: err.message, configError: true }, { status: 500 });
+    }
+    if (err instanceof LlmRateLimitError) {
+      return NextResponse.json(
+        { error: "요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.", rateLimited: true },
+        { status: 429 },
+      );
+    }
     return NextResponse.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 502 });
   }
 }

@@ -1,12 +1,8 @@
 /**
- * Real chat-room storage for the AI conversation prototype — distinct
- * from `lib/data/rooms.ts` / `lib/mock-data.ts`, which back the earlier
- * static room-list mockup and are untouched by this feature.
- *
- * Rooms live entirely in the browser's localStorage for this prototype
- * (no backend yet). Every function is safe to call on the server too —
- * they just no-op / return empty results there, since `window` doesn't
- * exist — but the real storage only works client-side.
+ * Chat-room storage for the AI conversation prototype. Rooms live entirely
+ * in the browser's localStorage (no backend yet). Every function is safe to
+ * call on the server too — they just no-op / return empty results there,
+ * since `window` doesn't exist — but the real storage only works client-side.
  */
 
 export type WatchStatus = "봤음" | "안 봤음" | "확실치 않음";
@@ -55,6 +51,9 @@ export type AnalysisResult = {
     context: AnalysisSignal;
   };
   confidence: "상" | "중" | "하";
+  /** Which LLM produced this analysis — shown in the result page's dev-detail section. */
+  provider?: string;
+  model?: string;
 };
 
 export type Room = {
@@ -66,6 +65,9 @@ export type Room = {
   messages: ChatMessage[];
   latestMeta: ChatMeta | null;
   analysis: AnalysisResult | null;
+  /** Provider/model used for the most recent chat turn in this room. */
+  provider?: string;
+  model?: string;
 };
 
 const STORAGE_KEY = "scenunion-rooms";

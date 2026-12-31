@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppFrame } from "@/components/layout/AppFrame";
 import { ChatComposer } from "@/components/room-chat/ChatComposer";
 import { ChatHeader } from "@/components/room-chat/ChatHeader";
 import { ChatMessageBubble, ChatTypingBubble } from "@/components/room-chat/ChatMessageBubble";
+import { LlmStatusBanner } from "@/components/room-chat/LlmStatusBanner";
 import {
   deleteRoom,
   getRoom,
@@ -73,19 +75,21 @@ export function RoomChatView({ roomId }: { roomId: string }) {
           messages: currentRoom.messages.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
-      if (!res.ok) throw new Error("chat request failed");
       const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "잠시 후 다시 시도해 주세요.");
       const mergedReady = Boolean(currentRoom.latestMeta?.ready) || Boolean(data.meta?.ready);
       const meta = { ...data.meta, ready: mergedReady };
       const updated: Room = {
         ...currentRoom,
         messages: [...currentRoom.messages, { role: "assistant", content: data.reply, meta }],
         latestMeta: meta,
+        provider: data.provider,
+        model: data.model,
       };
       saveRoom(updated);
       setRoom(updated);
-    } catch {
-      setError("잠시 후 다시 시도해 주세요.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "잠시 후 다시 시도해 주세요.");
     } finally {
       setIsSending(false);
     }
@@ -141,12 +145,12 @@ export function RoomChatView({ roomId }: { roomId: string }) {
           messages: room.messages.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
-      if (!res.ok) throw new Error("analyze request failed");
       const analysis = await res.json();
+      if (!res.ok) throw new Error(analysis?.error || "잠시 후 다시 시도해 주세요.");
       saveRoom({ ...room, analysis });
       router.push(`/room/${room.id}/result`);
-    } catch {
-      setError("잠시 후 다시 시도해 주세요.");
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : "잠시 후 다시 시도해 주세요.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -169,12 +173,23 @@ export function RoomChatView({ roomId }: { roomId: string }) {
 
   return (
     <AppFrame>
+      <LlmStatusBanner />
+
       <ChatHeader
         room={room}
         onWatchStatusChange={handleWatchStatusChange}
         onResetHistory={handleResetHistory}
         onLeaveRoom={handleLeaveRoom}
       />
+
+      {room.analysis && (
+        <Link
+          href={`/room/${room.id}/result`}
+          className="shrink-0 border-b border-[var(--hairline)] px-4 py-2 text-center text-[0.76rem] text-[var(--accent-line)] transition-colors hover:bg-[var(--surface-1)]"
+        >
+          분석 결과 보기
+        </Link>
+      )}
 
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
         {room.messages.map((message, i) => (

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronRightIcon } from "@/components/icons";
 import { AppFrame } from "@/components/layout/AppFrame";
+import { LlmStatusBanner } from "@/components/room-chat/LlmStatusBanner";
 import { Tag } from "@/components/ui/Tag";
 import { getRoom, type Room } from "@/lib/room-store";
 
@@ -35,6 +36,8 @@ export function RoomResultView({ roomId }: { roomId: string }) {
 
   return (
     <AppFrame>
+      <LlmStatusBanner />
+
       <div className="flex shrink-0 items-center justify-between border-b border-[var(--hairline)] px-5 py-4">
         <h2 className="m-0 text-[1.02rem] font-semibold">취향 분석 결과</h2>
       </div>
@@ -110,6 +113,10 @@ export function RoomResultView({ roomId }: { roomId: string }) {
             <div>
               <p className="font-semibold text-[var(--ink)]">다룬 관점</p>
               <p className="mt-0.5 text-[var(--ink-dim)]">{a.angles_covered.join(", ") || "없음"}</p>
+            </div>
+            <div>
+              <p className="font-semibold text-[var(--ink)]">공급자 / 모델</p>
+              <p className="mt-0.5 text-[var(--ink-dim)]">{a.provider ?? "없음"} / {a.model ?? "없음"}</p>
             </div>
           </div>
         )}
