@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { MenuDropdown } from "@/components/home/MenuDropdown";
+import { MovieSearchForm } from "@/components/home/MovieSearchForm";
+import { MyRoomsList } from "@/components/home/MyRoomsList";
 import { PinnedRoomChip } from "@/components/home/PinnedRoomChip";
-import { SearchBox } from "@/components/ui/SearchBox";
 import { pinnedRooms } from "@/lib/mock-data";
 
 export default function HomePage() {
@@ -30,9 +31,7 @@ export default function HomePage() {
         />
 
         <div className="animate-rise-in w-full max-w-[620px]" style={{ animationDelay: "0.15s" }}>
-          <form>
-            <SearchBox variant="lg" name="query" placeholder="무슨 영화 이야기할까요?" autoFocus />
-          </form>
+          <MovieSearchForm />
           <p className="mt-3 text-center text-[0.82rem] text-[var(--ink-dim)]">
             영화 제목을 말해도 되고, 그냥 하고 싶은 얘기부터 시작해도 좋아요
           </p>
@@ -48,6 +47,8 @@ export default function HomePage() {
             </div>
           </div>
         )}
+
+        <MyRoomsList />
       </div>
     </div>
   );
