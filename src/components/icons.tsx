@@ -143,3 +143,22 @@ export function MonitorIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function MoreIcon(props: IconProps) {
+  return (
+    <svg width="18" height="4" viewBox="0 0 18 4" fill="currentColor" {...props}>
+      <circle cx="2" cy="2" r="2" />
+      <circle cx="9" cy="2" r="2" />
+      <circle cx="16" cy="2" r="2" />
+    </svg>
+  );
+}
+
+export function SendIcon(props: IconProps) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" {...props}>
+      <path d="M22 2L11 13" />
+      <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+    </svg>
+  );
+}

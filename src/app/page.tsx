@@ -1,8 +1,7 @@
 import Image from "next/image";
 import { MenuDropdown } from "@/components/home/MenuDropdown";
-import { PinnedRoomChip } from "@/components/home/PinnedRoomChip";
-import { SearchBox } from "@/components/ui/SearchBox";
-import { pinnedRooms } from "@/lib/mock-data";
+import { MovieSearchForm } from "@/components/home/MovieSearchForm";
+import { RecentRooms } from "@/components/home/RecentRooms";
 
 export default function HomePage() {
   return (
@@ -30,24 +29,13 @@ export default function HomePage() {
         />
 
         <div className="animate-rise-in w-full max-w-[620px]" style={{ animationDelay: "0.15s" }}>
-          <form>
-            <SearchBox variant="lg" name="query" placeholder="무슨 영화 이야기할까요?" autoFocus />
-          </form>
+          <MovieSearchForm />
           <p className="mt-3 text-center text-[0.82rem] text-[var(--ink-dim)]">
             영화 제목을 말해도 되고, 그냥 하고 싶은 얘기부터 시작해도 좋아요
           </p>
         </div>
 
-        {pinnedRooms.length > 0 && (
-          <div className="animate-rise-in w-full max-w-[620px]" style={{ animationDelay: "0.3s" }}>
-            <p className="mb-3 text-center text-[0.74rem] text-[var(--ink-dim)]">고정된 방</p>
-            <div className="flex flex-wrap justify-center gap-2.5">
-              {pinnedRooms.map((room) => (
-                <PinnedRoomChip key={room.id} room={room} />
-              ))}
-            </div>
-          </div>
-        )}
+        <RecentRooms />
       </div>
     </div>
   );
